@@ -79,10 +79,11 @@ belongs to the caller: [worktree-parallelism.md](references/worktree-parallelism
 ### 3. Implement
 
 One issue produces one branch and one PR, starting from the verified default branch. Run
-the confirmed baseline once per checkout and save the log. Use
-[implementation.md](references/agents/implementation.md) for authorized delegation, with
-[delegation-templates.md](references/delegation-templates.md) and
-[cost-discipline.md](references/cost-discipline.md). Use models available on the host;
+the confirmed baseline once per checkout and save the log. `executor` always implements
+([implementation.md](references/agents/implementation.md)); a foundational issue first
+gets a read-only `architect` [design pass](references/agents/design-pass.md) whose
+judged brief it receives verbatim ([tiers](references/cost-discipline.md),
+[templates](references/delegation-templates.md)). Use models available on the host;
 Claude model names in references are specific to Claude Code.
 
 Judge every returned acceptance criterion and unresolved decision. Reuse a worker rather

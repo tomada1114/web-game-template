@@ -1,11 +1,13 @@
 # Implementation (sub-agent prompt)
 
-Spawned at [SKILL.md step 3](../../SKILL.md#3-implement), one issue at a time.
-**`executor` is the default; `architect` when the issue is foundational** — architecture
-or a skeleton, an interface/port/schema, or a skill, instruction file, or gate whose
-shape the rest of the backlog copies. The test is blast radius, not difficulty:
-[cost-discipline.md#the-foundation-exception-architect-for-what-the-backlog-builds-on](../cost-discipline.md#the-foundation-exception-architect-for-what-the-backlog-builds-on).
-A resume/patch run stays on the tier its first run used.
+Spawned at [SKILL.md step 3](../../SKILL.md#3-implement), one issue at a time, always on
+**`executor`**. When the issue is foundational — architecture or a skeleton, an
+interface/port/schema, or a skill, instruction file, or gate whose shape the rest of the
+backlog copies — a read-only `architect` [design pass](design-pass.md) runs first, and
+its judged brief goes verbatim into `Decisions already made`. The test is blast radius,
+not difficulty:
+[cost-discipline.md#the-foundation-rule-architect-designs-executor-implements](../cost-discipline.md#the-foundation-rule-architect-designs-executor-implements).
+A resume/patch run stays on `executor` and carries the same brief.
 
 ```
 Implement GitHub issue #{n} in {owner}/{repo}. Once you return, your branch is
@@ -48,7 +50,9 @@ Likely files: {paths from step 2's triage, or — when step 2 was skipped on a
                labeled backlog — a short grep/glob the parent runs against
                the issue's own keywords right before spawning; never blank}
 Project conventions: read {workdir}/CLAUDE.md before writing code.
-Decisions already made: {anything step 2/2b resolved, so it is not re-opened}
+Decisions already made: {anything step 2/2b resolved, so it is not re-opened;
+                         for a foundational issue, the judged design-pass
+                         brief, verbatim}
 Verification command: {verify_command, from step 3's smoke run — if that
                         smoke run found none, say so explicitly here rather
                         than asking the sub-agent to locate one}
