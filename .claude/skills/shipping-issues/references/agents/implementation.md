@@ -1,13 +1,12 @@
 # Implementation (sub-agent prompt)
 
-Spawned at [SKILL.md step 3](../../SKILL.md#3-implement), one issue at a time, always on
-**`executor`**. When the issue is foundational — architecture or a skeleton, an
-interface/port/schema, or a skill, instruction file, or gate whose shape the rest of the
-backlog copies — a read-only `architect` [design pass](design-pass.md) runs first, and
-its judged brief goes verbatim into `Decisions already made`. The test is blast radius,
-not difficulty:
-[cost-discipline.md#the-foundation-rule-architect-designs-executor-implements](../cost-discipline.md#the-foundation-rule-architect-designs-executor-implements).
-A resume/patch run stays on `executor` and carries the same brief.
+Spawned at [SKILL.md step 3](../../SKILL.md#3-implement), one sub-agent per issue. When
+the issue is foundational — architecture or a skeleton, an interface/port/schema, or a
+skill, instruction file, or gate whose shape the rest of the backlog copies — a
+read-only [design pass](design-pass.md) runs first, and its judged brief goes verbatim
+into `Decisions already made`. The test is blast radius, not difficulty:
+[cost-discipline.md#the-foundation-rule-design-first-then-implement](../cost-discipline.md#the-foundation-rule-design-first-then-implement).
+A resume/patch run carries the same brief.
 
 ```
 Implement GitHub issue #{n} in {owner}/{repo}. Once you return, your branch is

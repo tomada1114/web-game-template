@@ -79,16 +79,16 @@ belongs to the caller: [worktree-parallelism.md](references/worktree-parallelism
 ### 3. Implement
 
 One issue produces one branch and one PR, starting from the verified default branch. Run
-the confirmed baseline once per checkout and save the log. `executor` always implements
+the confirmed baseline once per checkout and save the log. A sub-agent implements
 ([implementation.md](references/agents/implementation.md)); a foundational issue first
-gets a read-only `architect` [design pass](references/agents/design-pass.md) whose
-judged brief it receives verbatim ([tiers](references/cost-discipline.md),
-[templates](references/delegation-templates.md)). Use models available on the host;
-Claude model names in references are specific to Claude Code.
+gets a read-only [design pass](references/agents/design-pass.md) whose judged brief the
+implementer receives verbatim ([what is delegated](references/cost-discipline.md),
+[templates](references/delegation-templates.md)). Every spawn inherits this session's
+model and effort; set neither.
 
-Judge every returned acceptance criterion and unresolved decision. Reuse a worker rather
-than spawning a replacement when its report is missing. At most two repair turns follow
-its first attempt; an unmet acceptance criterion remains outstanding.
+Judge every returned acceptance criterion and unresolved decision. Reuse a sub-agent
+rather than spawning a replacement when its report is missing. At most two repair turns
+follow its first attempt; an unmet acceptance criterion remains outstanding.
 
 ### 4. Review the branch
 
@@ -111,11 +111,10 @@ a released public contract real consumers use) or the user asked; never `low`, `
 [cost-discipline.md#code-review-effort](references/cost-discipline.md#code-review-effort).
 
 **`--fix` is serial-mode only** — in parallel mode it would write into the main
-checkout. There, review without it and spawn one `executor` sub-agent per branch with
-accepted findings, all in one message, from
-[review-fix.md](references/agents/review-fix.md), numbering the findings `F1`, `F2`, …
-so the returned `APPLIED`/`REJECTED` lines match back
-([why](references/recovery.md#--fix-and-why-it-is-serial-mode-only)).
+checkout. There, review without it and spawn one sub-agent per branch with accepted
+findings, all in one message, from [review-fix.md](references/agents/review-fix.md),
+numbering the findings `F1`, `F2`, … so the returned `APPLIED`/`REJECTED` lines match
+back ([why](references/recovery.md#--fix-and-why-it-is-serial-mode-only)).
 
 Only when the host cannot launch `/code-review`, use
 [review-fallback.md](references/agents/review-fallback.md): a read-only, fresh-context
