@@ -2,7 +2,7 @@
 
 ## Table of Contents
 
-- [Priority research and labeling](#priority-research-and-labeling-executor)
+- [Priority research and labeling](#priority-research-and-labeling)
 - [Design pass](#design-pass-step-3-foundational-issues-only)
 - [Implementation](#implementation-step-3)
 - [Review fix, parallel mode](#review-fix-parallel-mode)
@@ -40,6 +40,10 @@ exception, and only because they write nothing: the review fallback and the desi
 read a checkout others are working in without disturbing it. Everything downstream of
 implementation still runs one PR at a time in the parent.
 
+**No spawn names a model or an effort.** Each is a general-purpose sub-agent that
+inherits this session's. What each step buys by delegating:
+[cost-discipline.md](cost-discipline.md#what-is-delegated).
+
 ## Standing prohibitions for every spawn
 
 Two things stay off-limits in every template below unless it says otherwise. This is the
@@ -65,7 +69,7 @@ The design agent is the one named exception to the first rule: it writes two spe
 things to GitHub (a design comment, a label clear) as its whole purpose, spelled out in
 its own template.
 
-## Priority research and labeling (`executor`)
+## Priority research and labeling
 
 Spawned only when more than ~3 open issues still lack a `priority:` label, or when the
 top rows of a labeled backlog are close enough that the pick needs evidence. On a fully
@@ -79,16 +83,15 @@ proposed parallel-safe groups — a proposal, not a decision:
 own viability gate before any of it runs.
 
 Prompt body: [references/agents/priority-research.md](agents/priority-research.md). Fill
-its `{brace}` placeholders from the current repo and run count, then spawn it with
-`subagent_type: executor`.
+its `{brace}` placeholders from the current repo and run count, then spawn it.
 
 ## Design pass (step 3, foundational issues only)
 
 Before implementing a foundational issue — architecture or a skeleton, an
 interface/port/schema, or a skill, instruction file, or gate whose shape the rest of the
-backlog copies — spawn one **read-only `architect`** sub-agent that returns a design
-brief and writes no code. The test is blast radius, not difficulty:
-[cost-discipline.md#the-foundation-rule-architect-designs-executor-implements](cost-discipline.md#the-foundation-rule-architect-designs-executor-implements).
+backlog copies — spawn one **read-only** sub-agent that returns a design brief and
+writes no code. The test is blast radius, not difficulty:
+[cost-discipline.md#the-foundation-rule-design-first-then-implement](cost-discipline.md#the-foundation-rule-design-first-then-implement).
 Judge the brief, then pass it verbatim to the implementation prompt below. In parallel
 mode issue every design pass in the batch in one message, as for implementation.
 
@@ -96,9 +99,8 @@ Prompt body: [references/agents/design-pass.md](agents/design-pass.md).
 
 ## Implementation (step 3)
 
-Spawn one **`executor`** sub-agent per issue, always — a foundational issue's design
-comes from the design pass above, not from a stronger implementer. A resume/patch run
-stays on `executor` and carries the same brief. In parallel mode issue every prompt in
+Spawn one sub-agent per issue — a foundational issue's design comes from the design pass
+above. A resume/patch run carries the same brief. In parallel mode issue every prompt in
 the batch **in one message** — spawned one after another they run one after another,
 which is the whole thing this mode exists to avoid.
 
@@ -111,7 +113,7 @@ step 4. `/code-review --fix` writes to the session's own working tree, which in 
 mode is the main checkout sitting on the default branch — the wrong tree — so the review
 runs read-only and the writing is delegated here instead. See
 [SKILL.md step 4](../SKILL.md#4-review-the-branch). Zero accepted findings → no spawn.
-Spawn one **`executor`** sub-agent per branch that has any.
+Spawn one sub-agent per branch that has any.
 
 Prompt body: [references/agents/review-fix.md](agents/review-fix.md).
 
@@ -119,7 +121,7 @@ Prompt body: [references/agents/review-fix.md](agents/review-fix.md).
 
 Only when this session's host will not let it launch `/code-review` directly — see
 [SKILL.md step 4](../SKILL.md#4-review-the-branch). Spawn one independent, **read-only**
-`architect` sub-agent against the branch.
+sub-agent against the branch.
 
 Prompt body: [references/agents/review-fallback.md](agents/review-fallback.md).
 
@@ -128,17 +130,16 @@ Prompt body: [references/agents/review-fallback.md](agents/review-fallback.md).
 Only after `ci_watch.sh` returns `FAIL`. Write the failing log to a file **outside** the
 working directory first (`<runstate>/ci/<pr>.log`) — a stray untracked file inside it
 makes cleanup skip the directory as dirty, and a commit convention that stages
-everything would land the log in the change. Spawn an **`executor`** sub-agent (escalate
-to **`architect`** once the same failure has survived two attempts in a row), one PR at
-a time.
+everything would land the log in the change. Spawn one sub-agent (a fresh one once the
+same failure has survived two attempts in a row), one PR at a time.
 
 Prompt body: [references/agents/ci-repair.md](agents/ci-repair.md).
 
 ## Design decision (step 8b)
 
 Spawned at [SKILL.md step 8b](../SKILL.md#8b-unblock-held-designs-in-the-background),
-one **`architect`** sub-agent per design-blocked issue, **in the background** — this
-session spawns a round in one message and goes straight back to shipping.
+one sub-agent per design-blocked issue, **in the background** — this session spawns a
+round in one message and goes straight back to shipping.
 
 This is the only sub-agent in this skill that writes to GitHub, and only two writes: one
 comment on the issue and one label clear. It writes nothing in the checkout, so

@@ -3,7 +3,6 @@ paths:
   - "CLAUDE.md"
   - ".claude/rules/*.md"
   - ".claude/skills/**/*.md"
-  - ".claude/agents/*.md"
 ---
 
 # Writing guidance for agents
@@ -42,9 +41,7 @@ config value into prose.
   linked by relative path.
 - Name only skills and files that exist. A backticked repository path in any Markdown
   file must resolve in a generated repository.
-- Name sub-agent tiers by role (`executor`, `architect`, `scout`, `worker`), never by
-  model or effort. The files under `.claude/agents/` are generated copies; do not edit
-  them by hand.
+- A step handed to a sub-agent names no model or effort; it inherits the session's.
 
 Skills, rules, and this file are formatted and spell-checked like any other source: run
 `pnpm fix` after editing one.

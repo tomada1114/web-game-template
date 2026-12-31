@@ -1,16 +1,16 @@
 # Cost discipline
 
-What this skill keeps out of the main context, why the run count is what it is, and why
-each spawn gets the model it gets. Read it when deciding whether to delegate a step,
-before changing a run count, or before picking a `/code-review` effort.
+What this skill keeps out of the main context, why the run count is what it is, and what
+each spawn buys. Read it when deciding whether to delegate a step, before changing a run
+count, or before picking a `/code-review` effort.
 
 ## Table of Contents
 
 - [Code review effort](#code-review-effort)
 - [What the startup costs](#what-the-startup-costs)
 - [Run budget](#run-budget)
-- [Tier assignment](#tier-assignment)
-  - [The foundation rule: `architect` designs, `executor` implements](#the-foundation-rule-architect-designs-executor-implements)
+- [What is delegated](#what-is-delegated)
+  - [The foundation rule: design first, then implement](#the-foundation-rule-design-first-then-implement)
   - [The floor: too small to delegate](#the-floor-too-small-to-delegate)
 - [What parallel mode costs](#what-parallel-mode-costs)
 
@@ -35,7 +35,7 @@ context — the finders' reads never reach here, only the findings do. Effort co
 much of that runs:
 
 **`medium` is this repository's standing effort, for every branch.** The implementation
-is usually an `executor` run, and a one-pass review on top of it leaves nobody reading
+is usually a sub-agent's run, and a one-pass review on top of it leaves nobody reading
 the change with any depth.
 
 | effort   | pipeline                                                                      | when                                                                                                                                                                       |
@@ -81,56 +81,48 @@ bounded by K.
 
 Run count scales with issue count, not with thoroughness: one triage spawn (optional),
 one implementation sub-agent per issue plus up to 2 resume/patch runs when this
-session's judgment finds the first incomplete, one `architect` design pass per
-foundational issue before its implementation, one `/code-review` per branch, in parallel
-mode one fix sub-agent per branch that had accepted findings (none when a review came
-back clean), one repair sub-agent per failing CI attempt (capped at 3). This session's
-own judgment calls — reading the implementation diff, reading `--fix`'s diff, deciding
-what CI failure means — cost targeted reads in this context, never a spawn. Filing a
-follow-up (step 8) never adds a run either: whatever found it already returned the lead
-under `FOLLOW-UPS`, and confirming it costs a couple of targeted reads.
+session's judgment finds the first incomplete, one design pass per foundational issue
+before its implementation, one `/code-review` per branch, in parallel mode one fix
+sub-agent per branch that had accepted findings (none when a review came back clean),
+one repair sub-agent per failing CI attempt (capped at 3). This session's own judgment
+calls — reading the implementation diff, reading `--fix`'s diff, deciding what CI
+failure means — cost targeted reads in this context, never a spawn. Filing a follow-up
+(step 8) never adds a run either: whatever found it already returned the lead under
+`FOLLOW-UPS`, and confirming it costs a couple of targeted reads.
 
 Two things scale that count beyond the issue list itself, both deliberately bounded:
 
-- **Background design agents (step 8b)** — one `architect` run per design-blocked issue,
-  capped at 3 in flight. They cost nothing in wall-clock on the shipping path (nothing
-  ever waits on one) and almost nothing in this context: what comes back is a verdict
-  and a two-line approach, while the design itself goes to the issue. What they buy is a
-  backlog that stops accumulating undecided work — the single most expensive thing a
-  backlog can hold, because every future ranking pass re-reads it and skips it again.
+- **Background design agents (step 8b)** — one run per design-blocked issue, capped at 3
+  in flight. They cost nothing in wall-clock on the shipping path (nothing ever waits on
+  one) and almost nothing in this context: what comes back is a verdict and a two-line
+  approach, while the design itself goes to the issue. What they buy is a backlog that
+  stops accumulating undecided work — the single most expensive thing a backlog can
+  hold, because every future ranking pass re-reads it and skips it again.
 - **Shipping the run's own follow-ups (step 8c)** — a full steps 3–8 cycle per
   follow-up, the same cost as any issue. This is why depth is capped at 1: a run that
   shipped what it filed, and then what _that_ filed, has no termination condition and no
   budget the user agreed to. Depth 1, then stop and report.
 
-## Tier assignment
+## What is delegated
 
-Every spawn names a tier with `subagent_type: <tier>`, never a bare model — a bare-model
-spawn runs at this session's effort rather than the tier's. The tier definitions live in
-`.claude/agents/` — `executor` for fully specified work with a clear pass/fail,
-`architect` for hard reasoning, design, and review, `scout` for read-only collecting
-with no judgment. When a session does not define a tier, use a general sub-agent for
-that hand-off rather than naming a model.
+Work is not split by model. Every spawn is a general-purpose sub-agent that inherits
+this session's model and effort; a spawn buys context isolation, parallelism, or an
+independent reading, never a cheaper or stronger model.
 
-Implementation and priority research run on `executor` — fully specified work with a
-clear pass/fail. Step 3 implementation always does; a foundational issue gets an
-`architect` design pass first (below). CI repair starts on `executor` and escalates to
-`architect` once the same failure survives two attempts in a row — persistent failure is
-a sign the spec (or the fix) needs more judgment, not more mechanical retries. The
-`/code-review` fallback runs on `architect`, since review and bug-finding is
-hard-reasoning work with genuinely unresolved spec. Design decisions (step 8b) run on
-`architect` for the same reason and more so — deciding an approach nobody has decided is
-the least mechanical work this skill delegates, and a bad decision recorded on an issue
-outlives the run that made it. It is also the only sub-agent here that writes to GitHub
-(one comment, one label).
+A foundational issue gets a design pass before its implementation (below). A CI failure
+that survives two attempts in a row goes to a fresh sub-agent: two failures mean the
+first one's reading of the cause is wrong. The `/code-review` fallback goes to a
+sub-agent because the reader must not be the session that judged the change. The design
+agent (step 8b) is the only sub-agent here that writes to GitHub (one comment, one
+label).
 
-### The foundation rule: `architect` designs, `executor` implements
+### The foundation rule: design first, then implement
 
 Some issues are not "fully specified work with a clear pass/fail" even when their body
 is excellent, because what they produce is a **shape other issues copy** rather than a
 behavior a test pins down. Before the step 3 implementation of such an issue, spawn one
-read-only **`architect`** design pass, [agents/design-pass.md](agents/design-pass.md),
-when the issue is any of:
+read-only design pass, [agents/design-pass.md](agents/design-pass.md), when the issue is
+any of:
 
 - **Architecture or a skeleton** — the directory layout, the app/router skeleton, the
   composition root, a zone or module boundary.
@@ -151,29 +143,24 @@ more, a `foundation`/`schema`/`interface` signal, or a Done-means written as a s
 to establish rather than a behavior to observe. Any one of those is a reason to look;
 the blast-radius test decides.
 
-Everything else goes straight to `executor` with no design pass, which is most of a
+Everything else goes straight to implementation with no design pass, which is most of a
 backlog: bug fixes, removals, mechanical rewrites, config edits, documentation that
 follows a shape already settled, and any issue whose Done-means is a command that
-passes. A removal-only issue is `executor` even when it is `P0` and unblocks the whole
-chain — deleting what a decision already condemned carries no design in it.
+passes. A removal-only issue gets none even when it is `P0` and unblocks the whole chain
+— deleting what a decision already condemned carries no design in it.
 
 The design pass returns a brief — module layout, types and their shapes, names, error
 codes, config schema, the rule calls the sources leave open, test strategy — and writes
-no code. This session judges the brief, then hands it verbatim to the `executor`
-implementation prompt as `Decisions already made`. The implementation itself always runs
-on `executor`: once the shape is decided, building it is fully specified work with a
-clear pass/fail, and the design judgment has already been paid for once. A resume/patch
-run stays on `executor` and carries the same brief; it gets no second design pass. A gap
-that is the brief's own mistake is this session's to correct in the brief it re-sends,
-never the implementer's to redesign.
+no code. This session judges the brief, then hands it verbatim to the implementation
+prompt as `Decisions already made`: judging a shape before anything is built on it is
+cheaper than judging it in a finished diff. A resume/patch run carries the same brief;
+it gets no second design pass. A gap that is the brief's own mistake is this session's
+to correct in the brief it re-sends, never the implementer's to redesign.
 
-The tier fixes both the model and the effort of a spawn; there is no separate per-spawn
-dial to set here.
-
-Implementation stays delegated even when the main session runs on the hard-reasoning
-tier — a deliberate exception to that session's "do it yourself" default, bought for
-context isolation: the diff and the repo exploration are never needed in the main
-context again once this session has judged the result.
+Implementation stays delegated even when this session could do the work itself — a
+deliberate exception to the "do it yourself" default, bought for context isolation: the
+diff and the repo exploration are never needed in the main context again once this
+session has judged the result.
 
 ### The floor: too small to delegate
 
@@ -200,7 +187,7 @@ that the run implemented it directly, so the choice is visible rather than looki
 a skipped step.
 
 Everything above that floor — anything with a file to find, a module to read, or a test
-to design — stays delegated, whatever the main model is.
+to design — stays delegated.
 
 ## What parallel mode costs
 
@@ -209,8 +196,8 @@ implementations. What it changes is when they happen, and what has to be set up 
 
 **Added, per issue in a parallel batch:** one dependency install and one baseline verify
 (`worktree_setup.sh`), both outside this context — the parent reads one `verdict:` line
-each. Plus, per branch with accepted review findings, one `executor` fix run that serial
-mode gets for free from `/code-review --fix`.
+each. Plus, per branch with accepted review findings, one fix run that serial mode gets
+for free from `/code-review --fix`.
 
 **Saved:** the implementations overlap instead of queueing, which is the longest stretch
 of a run, and nothing in this context grows to pay for it — each sub-agent's exploration

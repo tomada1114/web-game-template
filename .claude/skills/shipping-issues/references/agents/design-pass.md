@@ -1,11 +1,11 @@
 # Design pass (sub-agent prompt)
 
-Spawned at [SKILL.md step 3](../../SKILL.md#3-implement), one **read-only `architect`**
-sub-agent per foundational issue, before its implementation — the test is in
-[cost-discipline.md#the-foundation-rule-architect-designs-executor-implements](../cost-discipline.md#the-foundation-rule-architect-designs-executor-implements).
-It designs; the `executor` implementation run builds what it designed. It writes no code
-and makes no Git or GitHub write, so `{workdir}` is the checkout the implementation will
-use, read but never touched.
+Spawned at [SKILL.md step 3](../../SKILL.md#3-implement), one **read-only** sub-agent
+per foundational issue, before its implementation — the test is in
+[cost-discipline.md#the-foundation-rule-design-first-then-implement](../cost-discipline.md#the-foundation-rule-design-first-then-implement).
+It designs; the implementation run builds what it designed. It writes no code and makes
+no Git or GitHub write, so `{workdir}` is the checkout the implementation will use, read
+but never touched.
 
 ```
 Design the implementation of GitHub issue #{n} in {owner}/{repo}, completely
@@ -79,7 +79,7 @@ This session judges the brief before anything is built: it must answer the issue
 acceptance criteria, follow the repository's conventions, and leave no open call. A
 brief that misses one goes back to the same run; it is not patched here. Once it is
 judged, hand the whole brief, from `MODULE-LAYOUT` through `OUT-OF-SCOPE`, **verbatim**
-to the `executor` implementation prompt's `Decisions already made:` — verbatim, because
-a paraphrase reopens the calls the brief closed. `NEEDS-DECISION` is a result, not a
+to the implementation prompt's `Decisions already made:` — verbatim, because a
+paraphrase reopens the calls the brief closed. `NEEDS-DECISION` is a result, not a
 failure: the issue waits for the user's answer to `OPEN-QUESTION`, and nothing is
 implemented on a guess.
